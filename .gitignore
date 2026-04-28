@@ -4,3 +4,6 @@ dist
 .DS_Store
 coverage
 *.tsbuildinfo
+python-agent/__pycache__/
+python-agent/tests/__pycache__/
+python-agent/.pytest_cache/
