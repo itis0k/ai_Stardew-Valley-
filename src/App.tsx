@@ -3,6 +3,10 @@ import EventFeed from "./components/EventFeed";
 import CharacterPanel from "./components/CharacterPanel";
 import DebugLogPanel from "./components/DebugLogPanel";
 import TownMap from "./components/TownMap";
+import DecisionPanel from "./components/DecisionPanel";
+import SpeechPanel from "./components/SpeechPanel";
+import MemoryPanel from "./components/MemoryPanel";
+import ResultPanel from "./components/ResultPanel";
 import type { AgentStage } from "./agent/stage-loop";
 import type { WorldState } from "./domain/world";
 import type { StructuredStageEvent } from "./streaming/types";
@@ -94,6 +98,33 @@ export default function App() {
     }));
   }, [stageResult, world]);
 
+  const decisionItems = useMemo(() => {
+    if (!stageResult) return [];
+    return stageResult.result.results.map((result) => `${result.characterName}：${result.action.kind} -> ${result.action.target}`);
+  }, [stageResult]);
+
+  const speechItems = useMemo(() => {
+    if (!stageResult) return [];
+    return stageResult.rawLog.length > 0 ? stageResult.rawLog : stageResult.result.results.map((result) => result.summary);
+  }, [stageResult]);
+
+  const memoryItems = useMemo(() => {
+    if (!stageResult) return [];
+    return [
+      `阶段摘要：${stageResult.result.timeline.at(-1)?.summary ?? "暂无摘要"}`,
+      ...stageResult.result.results.map((result) => `${result.characterName}：${result.summary}`),
+    ];
+  }, [stageResult]);
+
+  const resultItems = useMemo(() => {
+    if (!stageResult) return [];
+    return [
+      `阶段：${stageResult.stage}`,
+      `状态：${stageResult.result.timeline.at(-1)?.status ?? "unknown"}`,
+      `参与角色：${stageResult.result.results.map((result) => result.characterName).join(" / ")}`,
+    ];
+  }, [stageResult]);
+
   return (
     <main className="app-shell">
       <section className="hero">
@@ -118,39 +149,49 @@ export default function App() {
         <div className="layout">
           <TownMap worldTime={world.time} stage={stageResult.stage} />
           {mode === "events" ? (
-            <EventFeed
-              events={stageResult.events}
-              expandedEventId={expandedEventId}
-              onToggleEvent={(eventId) =>
-                setExpandedEventId((current) => (current === eventId ? null : eventId))
-              }
-              renderDetails={() => (
-                <div className="detail-stack">
-                  {stageResult.result.results.map((result) => (
-                    <article key={result.characterId} className="detail-card">
-                      <h3>{result.characterName}</h3>
-                      <p>
-                        {result.stage} · {result.action.kind} · {result.action.target}
-                      </p>
-                      <dl>
-                        <div>
-                          <dt>角色</dt>
-                          <dd>{result.details.role}</dd>
-                        </div>
-                        <div>
-                          <dt>性格</dt>
-                          <dd>{result.details.personality}</dd>
-                        </div>
-                        <div>
-                          <dt>地点</dt>
-                          <dd>{result.details.location}</dd>
-                        </div>
-                      </dl>
-                    </article>
-                  ))}
-                </div>
-              )}
-            />
+            <section className="panel" aria-label="阶段面板">
+              <div className="panel-header">
+                <h2>阶段面板</h2>
+                <p>默认展开结果，其他分区可折叠查看</p>
+              </div>
+              <ResultPanel title="结果" items={resultItems} />
+              <DecisionPanel title="决策" items={decisionItems} />
+              <SpeechPanel title="台词" items={speechItems} />
+              <MemoryPanel title="记忆" items={memoryItems} />
+              <EventFeed
+                events={stageResult.events}
+                expandedEventId={expandedEventId}
+                onToggleEvent={(eventId) =>
+                  setExpandedEventId((current) => (current === eventId ? null : eventId))
+                }
+                renderDetails={() => (
+                  <div className="detail-stack">
+                    {stageResult.result.results.map((result) => (
+                      <article key={result.characterId} className="detail-card">
+                        <h3>{result.characterName}</h3>
+                        <p>
+                          {result.stage} · {result.action.kind} · {result.action.target}
+                        </p>
+                        <dl>
+                          <div>
+                            <dt>角色</dt>
+                            <dd>{result.details.role}</dd>
+                          </div>
+                          <div>
+                            <dt>性格</dt>
+                            <dd>{result.details.personality}</dd>
+                          </div>
+                          <div>
+                            <dt>地点</dt>
+                            <dd>{result.details.location}</dd>
+                          </div>
+                        </dl>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              />
+            </section>
           ) : (
             <DebugLogPanel logs={stageResult.rawLog} />
           )}
