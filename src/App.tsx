@@ -1,27 +1,35 @@
 import { useEffect, useMemo, useState } from "react";
 import EventFeed from "./components/EventFeed";
 import CharacterPanel from "./components/CharacterPanel";
+import DebugLogPanel from "./components/DebugLogPanel";
 import TownMap from "./components/TownMap";
 import type { AgentStage } from "./agent/stage-loop";
 import type { WorldState } from "./domain/world";
+import type { StructuredStageEvent } from "./streaming/types";
 
-type StageLoopResult = {
+type StreamingStageResult = {
   stage: AgentStage;
   worldTime: WorldState["time"];
-  timeline: { id: string; title: string; summary: string; status: "completed" }[];
-  results: {
-    characterId: string;
-    characterName: string;
+  events: StructuredStageEvent[];
+  rawLog: string[];
+  result: {
     stage: AgentStage;
-    action: { kind: string; target: string };
-    summary: string;
-    details: {
-      role: string;
-      personality: string;
-      location: string;
-      relation: { affection: number; trust: number; familiarity: number };
-    };
-  }[];
+    worldTime: WorldState["time"];
+    timeline: { id: string; title: string; summary: string; status: "completed" }[];
+    results: {
+      characterId: string;
+      characterName: string;
+      stage: AgentStage;
+      action: { kind: string; target: string };
+      summary: string;
+      details: {
+        role: string;
+        personality: string;
+        location: string;
+        relation: { affection: number; trust: number; familiarity: number };
+      };
+    }[];
+  };
 };
 
 const stages: AgentStage[] = ["morning", "noon", "evening", "night"];
@@ -35,9 +43,10 @@ function getStageByTime(time: WorldState["time"]): AgentStage {
 
 export default function App() {
   const [world, setWorld] = useState<WorldState | null>(null);
-  const [stageResult, setStageResult] = useState<StageLoopResult | null>(null);
+  const [stageResult, setStageResult] = useState<StreamingStageResult | null>(null);
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<"events" | "logs">("events");
 
   useEffect(() => {
     let active = true;
@@ -51,16 +60,16 @@ export default function App() {
         setWorld(nextWorld);
 
         const stage = getStageByTime(nextWorld.time);
-        const stageResponse = await fetch("/api/agent/stage", {
+        const stageResponse = await fetch("/api/agent/stage-stream", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ stage }),
         });
-        if (!stageResponse.ok) throw new Error("无法加载阶段推演结果");
-        const nextStageResult = (await stageResponse.json()) as StageLoopResult;
+        if (!stageResponse.ok) throw new Error("无法加载流式阶段结果");
+        const nextStageResult = (await stageResponse.json()) as StreamingStageResult;
         if (!active) return;
         setStageResult(nextStageResult);
-        setExpandedEventId(nextStageResult.timeline[0]?.id ?? null);
+        setExpandedEventId(nextStageResult.events.at(-1)?.id ?? null);
       } catch (loadError) {
         if (!active) return;
         setError(loadError instanceof Error ? loadError.message : "未知错误");
@@ -75,7 +84,7 @@ export default function App() {
 
   const characters = useMemo(() => {
     if (!stageResult || !world) return [];
-    return stageResult.results.map((result) => ({
+    return stageResult.result.results.map((result) => ({
       id: result.characterId,
       name: result.characterName,
       role: result.details.role,
@@ -89,10 +98,18 @@ export default function App() {
     <main className="app-shell">
       <section className="hero">
         <p className="eyebrow">AI Agent Town</p>
-        <h1>阶段循环、路由和前端展示已接通</h1>
+        <h1>阶段流式推演已经接到 API 和前端</h1>
         <p className="hero-copy">
-          前端默认展示简洁时间线，点击后展开结构化详情。数据来自 `/api/world` 和 `/api/agent/stage`。
+          前端默认展示结构化事件流，同时保留原始调试日志。数据来自 `/api/world` 和 `/api/agent/stage-stream`。
         </p>
+        <div className="mode-switcher" role="tablist" aria-label="视图切换">
+          <button type="button" aria-pressed={mode === "events"} onClick={() => setMode("events")}>
+            结构化事件
+          </button>
+          <button type="button" aria-pressed={mode === "logs"} onClick={() => setMode("logs")}>
+            调试日志
+          </button>
+        </div>
       </section>
 
       {error ? <div className="error-banner">{error}</div> : null}
@@ -100,39 +117,43 @@ export default function App() {
       {world && stageResult ? (
         <div className="layout">
           <TownMap worldTime={world.time} stage={stageResult.stage} />
-          <EventFeed
-            events={stageResult.timeline}
-            expandedEventId={expandedEventId}
-            onToggleEvent={(eventId) =>
-              setExpandedEventId((current) => (current === eventId ? null : eventId))
-            }
-            renderDetails={() => (
-              <div className="detail-stack">
-                {stageResult.results.map((result) => (
-                  <article key={result.characterId} className="detail-card">
-                    <h3>{result.characterName}</h3>
-                    <p>
-                      {result.stage} · {result.action.kind} · {result.action.target}
-                    </p>
-                    <dl>
-                      <div>
-                        <dt>角色</dt>
-                        <dd>{result.details.role}</dd>
-                      </div>
-                      <div>
-                        <dt>性格</dt>
-                        <dd>{result.details.personality}</dd>
-                      </div>
-                      <div>
-                        <dt>地点</dt>
-                        <dd>{result.details.location}</dd>
-                      </div>
-                    </dl>
-                  </article>
-                ))}
-              </div>
-            )}
-          />
+          {mode === "events" ? (
+            <EventFeed
+              events={stageResult.events}
+              expandedEventId={expandedEventId}
+              onToggleEvent={(eventId) =>
+                setExpandedEventId((current) => (current === eventId ? null : eventId))
+              }
+              renderDetails={() => (
+                <div className="detail-stack">
+                  {stageResult.result.results.map((result) => (
+                    <article key={result.characterId} className="detail-card">
+                      <h3>{result.characterName}</h3>
+                      <p>
+                        {result.stage} · {result.action.kind} · {result.action.target}
+                      </p>
+                      <dl>
+                        <div>
+                          <dt>角色</dt>
+                          <dd>{result.details.role}</dd>
+                        </div>
+                        <div>
+                          <dt>性格</dt>
+                          <dd>{result.details.personality}</dd>
+                        </div>
+                        <div>
+                          <dt>地点</dt>
+                          <dd>{result.details.location}</dd>
+                        </div>
+                      </dl>
+                    </article>
+                  ))}
+                </div>
+              )}
+            />
+          ) : (
+            <DebugLogPanel logs={stageResult.rawLog} />
+          )}
           <CharacterPanel characters={characters} />
         </div>
       ) : (

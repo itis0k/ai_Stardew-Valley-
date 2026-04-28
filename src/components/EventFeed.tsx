@@ -1,33 +1,31 @@
 import type { ReactNode } from "react";
-
-export type TimelineEvent = {
-  id: string;
-  title: string;
-  summary: string;
-  status: "completed" | "active" | "scheduled";
-};
+import type { StructuredStageEvent } from "../routes/streaming";
 
 export default function EventFeed(props: {
-  events: TimelineEvent[];
+  events: StructuredStageEvent[];
   expandedEventId: string | null;
   onToggleEvent: (eventId: string) => void;
   renderDetails: (eventId: string) => ReactNode;
 }) {
   return (
-    <section aria-label="阶段时间线" className="panel">
+    <section aria-label="阶段事件流" className="panel">
       <div className="panel-header">
-        <h2>阶段时间线</h2>
-        <p>点击条目查看结构化细节</p>
+        <h2>阶段事件流</h2>
+        <p>默认展示结构化阶段事件，点击可展开最终结果</p>
       </div>
       <div className="timeline">
         {props.events.map((event) => {
           const expanded = props.expandedEventId === event.id;
           return (
             <article key={event.id} className={`timeline-item ${expanded ? "is-expanded" : ""}`}>
-              <button type="button" className="timeline-button" onClick={() => props.onToggleEvent(event.id)}>
-                <span className="timeline-title">{event.title}</span>
-                <span className="timeline-summary">{event.summary}</span>
-                <span className={`timeline-status status-${event.status}`}>{event.status}</span>
+              <button
+                type="button"
+                className={`timeline-button event-${event.type}`}
+                onClick={() => props.onToggleEvent(event.id)}
+              >
+                <span className="timeline-title">{event.payload.title}</span>
+                <span className="timeline-summary">{event.payload.summary}</span>
+                <span className="timeline-status status-completed">{event.type}</span>
               </button>
               {expanded ? <div className="timeline-details">{props.renderDetails(event.id)}</div> : null}
             </article>

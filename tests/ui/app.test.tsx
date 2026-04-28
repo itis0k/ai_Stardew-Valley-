@@ -17,35 +17,58 @@ const world = {
 const stageResult = {
   stage: "evening",
   worldTime: world.time,
-  timeline: [{ id: "stage:evening", title: "evening 阶段", summary: "已推演 2 名角色的阶段结果", status: "completed" }],
-  results: [
+  events: [
     {
-      characterId: "elara",
-      characterName: "Elara",
+      id: "elara:thinking",
+      type: "thinking",
       stage: "evening",
-      action: { kind: "talk", target: "player" },
-      summary: "Elara 在 evening 选择和玩家交流。",
-      details: {
-        role: "farmer",
-        personality: "warm",
-        location: "广场",
-        relation: { affection: 2, trust: 6, familiarity: 4 },
-      },
+      characterId: "elara",
+      timestamp: "2026-04-28T08:00:00.000Z",
+      payload: { title: "Elara 正在分析", summary: "根据 18:00 的世界状态判断下一步。" },
     },
     {
-      characterId: "noah",
-      characterName: "Noah",
+      id: "stage:evening:final",
+      type: "final",
       stage: "evening",
-      action: { kind: "work", target: "bakery" },
-      summary: "Noah 在 evening 前往 bakery。",
-      details: {
-        role: "baker",
-        personality: "calm",
-        location: "bakery",
-        relation: { affection: 1, trust: 2, familiarity: 3 },
-      },
+      characterId: "system",
+      timestamp: "2026-04-28T08:59:59.000Z",
+      payload: { title: "阶段结束", summary: "共生成 2 条角色结果" },
     },
   ],
+  rawLog: ["[elara] Elara 在 evening 选择和玩家交流。"],
+  result: {
+    stage: "evening",
+    worldTime: world.time,
+    timeline: [{ id: "stage:evening", title: "evening 阶段", summary: "已推演 2 名角色的阶段结果", status: "completed" }],
+    results: [
+      {
+        characterId: "elara",
+        characterName: "Elara",
+        stage: "evening",
+        action: { kind: "talk", target: "player" },
+        summary: "Elara 在 evening 选择和玩家交流。",
+        details: {
+          role: "farmer",
+          personality: "warm",
+          location: "广场",
+          relation: { affection: 2, trust: 6, familiarity: 4 },
+        },
+      },
+      {
+        characterId: "noah",
+        characterName: "Noah",
+        stage: "evening",
+        action: { kind: "work", target: "bakery" },
+        summary: "Noah 在 evening 前往 bakery。",
+        details: {
+          role: "baker",
+          personality: "calm",
+          location: "bakery",
+          relation: { affection: 1, trust: 2, familiarity: 3 },
+        },
+      },
+    ],
+  },
 };
 
 beforeEach(() => {
@@ -55,7 +78,7 @@ beforeEach(() => {
       if (String(input) === "/api/world") {
         return new Response(JSON.stringify(world), { status: 200 });
       }
-      if (String(input) === "/api/agent/stage") {
+      if (String(input) === "/api/agent/stage-stream") {
         return new Response(JSON.stringify(stageResult), { status: 200 });
       }
       return new Response("not found", { status: 404 });
@@ -64,15 +87,14 @@ beforeEach(() => {
 });
 
 describe("App", () => {
-  it("renders the timeline and expandable stage details", async () => {
+  it("renders structured streaming events and debug logs", async () => {
     render(<App />);
 
-    expect(screen.getByText("阶段循环、路由和前端展示已接通")).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByText("evening 阶段")).toBeInTheDocument());
-    expect(screen.getByText("Elara 在 evening 选择和玩家交流。")).toBeInTheDocument();
+    expect(screen.getByText("阶段流式推演已经接到 API 和前端")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("阶段事件流")).toBeInTheDocument());
+    expect(screen.getByText("Elara 正在分析")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /evening 阶段/ }));
-    expect(screen.getByText("角色结果")).toBeInTheDocument();
-    expect(screen.getByText("Elara")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "调试日志" }));
+    expect(screen.getByText("[elara] Elara 在 evening 选择和玩家交流。")).toBeInTheDocument();
   });
 });

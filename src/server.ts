@@ -2,6 +2,7 @@ import Fastify from "fastify";
 import { runStageLoop, type AgentStage } from "./agent/stage-loop";
 import { createWorld } from "./domain/world";
 import { advanceTime } from "./domain/time";
+import { registerStreamingRoutes } from "./routes/streaming";
 
 export const app = Fastify();
 const world = createWorld();
@@ -20,3 +21,5 @@ app.post("/api/agent/stage", async (request, reply) => {
   }
   return runStageLoop({ world, stage: body.stage });
 });
+
+registerStreamingRoutes(app, world);

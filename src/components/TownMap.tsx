@@ -1,19 +1,20 @@
-export default function TownMap(props: {
-  worldTime: { day: number; hour: number; minute: number };
-  stage: string;
-}) {
+import type { WorldState } from "../domain/world";
+import type { AgentStage } from "../agent/stage-loop";
+
+export default function TownMap(props: { worldTime: WorldState["time"]; stage: AgentStage }) {
   return (
-    <section aria-label="小镇状态" className="panel town-map">
+    <section aria-label="小镇地图" className="panel">
       <div className="panel-header">
-        <h2>小镇状态</h2>
+        <h2>小镇地图</h2>
         <p>
-          第 {props.worldTime.day} 天 {String(props.worldTime.hour).padStart(2, "0")}:
-          {String(props.worldTime.minute).padStart(2, "0")} · {props.stage}
+          第 {props.worldTime.day} 天 · {props.worldTime.hour}:{String(props.worldTime.minute).padStart(2, "0")} · {props.stage}
         </p>
       </div>
-      <div className="town-map-card">
-        <div className="town-map-orb" />
-        <p>阶段循环已接入 API，前端可按阶段拉取结果并展开查看。</p>
+      <div className="map-grid">
+        <div className="map-node">广场</div>
+        <div className="map-node">田野</div>
+        <div className="map-node">面包房</div>
+        <div className="map-node">图书馆</div>
       </div>
     </section>
   );

@@ -1,34 +1,28 @@
-export type CharacterSummary = {
+export type CharacterCard = {
   id: string;
   name: string;
   role: string;
   personality: string;
   stageSummary: string;
-  relation: {
-    affection: number;
-    trust: number;
-    familiarity: number;
-  };
+  relation: { affection: number; trust: number; familiarity: number };
 };
 
-export default function CharacterPanel(props: { characters: CharacterSummary[] }) {
+export default function CharacterPanel(props: { characters: CharacterCard[] }) {
   return (
-    <section aria-label="角色结果" className="panel">
+    <section aria-label="角色面板" className="panel">
       <div className="panel-header">
-        <h2>角色结果</h2>
-        <p>展示阶段推演后的结构化内容</p>
+        <h2>角色面板</h2>
+        <p>展示本阶段推演摘要</p>
       </div>
       <div className="character-grid">
         {props.characters.map((character) => (
           <article key={character.id} className="character-card">
             <h3>{character.name}</h3>
-            <p>
-              {character.role} · {character.personality}
-            </p>
+            <p>{character.role} · {character.personality}</p>
             <p>{character.stageSummary}</p>
             <dl>
               <div>
-                <dt>亲密</dt>
+                <dt>好感</dt>
                 <dd>{character.relation.affection}</dd>
               </div>
               <div>
