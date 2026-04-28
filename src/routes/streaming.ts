@@ -2,11 +2,29 @@ import type { FastifyInstance } from "fastify";
 import { runStageLoop, type AgentStage } from "../agent/stage-loop";
 import type { WorldState } from "../domain/world";
 import type { StructuredStageEvent } from "../streaming/types";
+import { callPythonAgentStage } from "../streaming/python-agent";
 
 function buildStreamingPayload(input: {
   stage: AgentStage;
   world: WorldState;
-  stageResult: Awaited<ReturnType<typeof runStageLoop>>;
+  stageResult: {
+    stage: AgentStage;
+    worldTime: WorldState["time"];
+    timeline: { id: string; title: string; summary: string; status: "completed" }[];
+    results: {
+      characterId: string;
+      characterName: string;
+      stage: AgentStage;
+      action: { kind: string; target: string };
+      summary: string;
+      details: {
+        role: string;
+        personality: string;
+        location: string;
+        relation: { affection: number; trust: number; familiarity: number };
+      };
+    }[];
+  };
 }) {
   const events: StructuredStageEvent[] = [];
   const rawLog: string[] = [];
@@ -85,7 +103,8 @@ export function registerStreamingRoutes(app: FastifyInstance, world: WorldState)
       return reply.status(400).send({ error: "stage is required" });
     }
 
-    const stageResult = await runStageLoop({ world, stage: body.stage });
+    const pythonStageResult = await callPythonAgentStage({ world, stage: body.stage });
+    const stageResult = pythonStageResult ?? (await runStageLoop({ world, stage: body.stage }));
     return buildStreamingPayload({ stage: body.stage, world, stageResult });
   });
 }

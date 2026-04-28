@@ -1,5 +1,6 @@
 import { runStageLoop, type AgentStage, type StageLoopResult } from "../agent/stage-loop";
 import type { WorldState } from "../domain/world";
+import { callPythonAgentStage } from "./python-agent";
 
 export type FallbackStageInput = {
   world: WorldState;
@@ -12,10 +13,15 @@ export type FallbackStageResult = StageLoopResult & {
 };
 
 export async function runFallbackStage(input: FallbackStageInput): Promise<FallbackStageResult> {
-  const stageResult = await runStageLoop({
+  const pythonStageResult = await callPythonAgentStage({
     world: input.world,
     stage: input.stage,
   });
+  const stageResult =
+    pythonStageResult ?? (await runStageLoop({
+      world: input.world,
+      stage: input.stage,
+    }));
 
   return {
     ...stageResult,
