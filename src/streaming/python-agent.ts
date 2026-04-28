@@ -1,5 +1,6 @@
 import type { AgentStage } from "../agent/stage-loop";
 import type { WorldState } from "../domain/world";
+import { getPythonAgentUrl } from "../config/runtime";
 
 export type PythonAgentStageResult = {
   stage: AgentStage;
@@ -34,7 +35,7 @@ export async function callPythonAgentStage(input: {
   stage: AgentStage;
   world: WorldState;
 }): Promise<PythonAgentStageResult | null> {
-  const baseUrl = process.env.PYTHON_AGENT_URL ?? "http://127.0.0.1:8001";
+  const baseUrl = getPythonAgentUrl();
 
   try {
     const response = await fetch(`${baseUrl}/api/agent/stage`, {
