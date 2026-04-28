@@ -28,16 +28,14 @@ export type StreamingStageResult = StageLoopResult & {
 
 export async function runStreamingStage(input: StreamingStageInput): Promise<StreamingStageResult> {
   const streamEvents: StreamingStageEvent[] = [];
-  let index = 0;
 
   for await (const chunk of input.streamChat()) {
     streamEvents.push({
       stage: input.stage,
-      index,
+      index: streamEvents.length,
       kind: chunk.kind,
       text: chunk.text,
     });
-    index += 1;
   }
 
   const stageResult = await runStageLoop({

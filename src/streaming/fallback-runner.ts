@@ -19,6 +19,6 @@ export async function runFallbackStage(input: FallbackStageInput): Promise<Fallb
 
   return {
     ...stageResult,
-    fallbackReason: input.error.message,
+    fallbackReason: input.error.message || "stream unavailable",
   };
 }

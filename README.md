@@ -18,6 +18,10 @@
 
 详细说明见 [docs/streaming-llm-flow.md](docs/streaming-llm-flow.md)。
 
+## DeepSeek 流程
+
+详细说明见 [docs/deepseek-llm-flow.md](docs/deepseek-llm-flow.md)。
+
 ## 开发
 
 ```bash

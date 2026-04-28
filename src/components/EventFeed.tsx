@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { StructuredStageEvent } from "../routes/streaming";
+import type { StructuredStageEvent } from "../streaming/types";
 
 export default function EventFeed(props: {
   events: StructuredStageEvent[];
@@ -16,6 +16,8 @@ export default function EventFeed(props: {
       <div className="timeline">
         {props.events.map((event) => {
           const expanded = props.expandedEventId === event.id;
+          const summary = String(event.payload.summary ?? "");
+          const title = String(event.payload.title ?? event.type);
           return (
             <article key={event.id} className={`timeline-item ${expanded ? "is-expanded" : ""}`}>
               <button
@@ -23,8 +25,8 @@ export default function EventFeed(props: {
                 className={`timeline-button event-${event.type}`}
                 onClick={() => props.onToggleEvent(event.id)}
               >
-                <span className="timeline-title">{event.payload.title}</span>
-                <span className="timeline-summary">{event.payload.summary}</span>
+                <span className="timeline-title">{title}</span>
+                <span className="timeline-summary">{summary}</span>
                 <span className="timeline-status status-completed">{event.type}</span>
               </button>
               {expanded ? <div className="timeline-details">{props.renderDetails(event.id)}</div> : null}
